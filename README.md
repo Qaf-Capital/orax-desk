@@ -1,3 +1,11 @@
+> **Orax Desk** — Based on RustDesk (AGPL-3.0).
+>
+> This repository is a copy of [RustDesk](https://github.com/rustdesk/rustdesk) release **1.5.5**
+> (upstream commit `c8fcee54fa301850cbe22190e0c2dc38ba4f67bf`; full upstream history is preserved here).
+> The `main` branch is the unmodified upstream release. The Orax Desk skin (logo, colours, app name,
+> device-type icons) lives on the `skin/orax-desk` branch. No engine or protocol changes.
+> Licensed under AGPL-3.0 — see [LICENCE](LICENCE). Copyright remains with the RustDesk authors.
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
