@@ -19,3 +19,15 @@ Visual layer and branding only. No engine, protocol or behaviour changes.
   directory and IPC socket (`/tmp/OraxDesk-<uid>`) so it never shares state with a RustDesk
   install on the same machine.
 * The ID / relay server setting stays configurable exactly as in upstream.
+
+## Behaviour notes (read before shipping)
+
+* Setting the engine name to `OraxDesk` makes upstream treat the build as a *custom client*
+  (`is_custom_client()`): the built-in "new version available" check is skipped and a "powered by"
+  line is shown on the home pane. Nothing else in the engine/protocol changes. If exact stock
+  behaviour is wanted instead, drop `ORAX_APP_NAME` (the UI name then needs a different hook) —
+  the trade-off is that Orax Desk would share config/IPC with a stock RustDesk on the same machine.
+* Layout is the stock RustDesk layout re-coloured; the restructured layout in the approved
+  mockups (two-column "Allow remote control / Control remote desktop") is not implemented.
+* Laptop / server / tablet icons exist in the icon set but stock RustDesk reports only the OS, so
+  they are not auto-detected (phone and desktop are).
