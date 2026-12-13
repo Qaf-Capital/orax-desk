@@ -2515,7 +2515,13 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// Orax Desk engine-level app name. It keys the config directory and the IPC
+/// socket (`/tmp/OraxDesk-<uid>`), so Orax Desk never shares state with a
+/// stock RustDesk install on the same machine. The UI shows "Orax Desk".
+pub const ORAX_APP_NAME: &str = "OraxDesk";
+
 pub fn load_custom_client() {
+    *config::APP_NAME.write().unwrap() = ORAX_APP_NAME.to_owned();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
