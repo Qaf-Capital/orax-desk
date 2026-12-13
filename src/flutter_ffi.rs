@@ -1145,23 +1145,12 @@ pub fn main_get_socks() -> Vec<String> {
     get_socks()
 }
 
-/// Name shown in the UI (window titles etc.); the engine name `OraxDesk`
-/// (config dir / IPC) has no space.
-fn display_app_name() -> String {
-    let name = get_app_name();
-    if name == crate::common::ORAX_APP_NAME {
-        "Orax Desk".to_owned()
-    } else {
-        name
-    }
-}
-
 pub fn main_get_app_name() -> String {
-    display_app_name()
+    crate::get_display_app_name()
 }
 
 pub fn main_get_app_name_sync() -> SyncReturn<String> {
-    SyncReturn(display_app_name())
+    SyncReturn(crate::get_display_app_name())
 }
 
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {

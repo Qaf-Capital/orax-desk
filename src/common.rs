@@ -2520,6 +2520,16 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 /// stock RustDesk install on the same machine. The UI shows "Orax Desk".
 pub const ORAX_APP_NAME: &str = "OraxDesk";
 
+/// Name shown to the user: "Orax Desk" for the Orax build, otherwise the engine name.
+pub fn get_display_app_name() -> String {
+    let name = get_app_name();
+    if name == ORAX_APP_NAME {
+        "Orax Desk".to_owned()
+    } else {
+        name
+    }
+}
+
 pub fn load_custom_client() {
     *config::APP_NAME.write().unwrap() = ORAX_APP_NAME.to_owned();
     #[cfg(debug_assertions)]
