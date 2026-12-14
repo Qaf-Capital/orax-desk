@@ -1582,6 +1582,10 @@ pub async fn change_id_shared_(id: String, old_id: String) -> &'static str {
         return UNKNOWN_ERROR;
     }
 
+    // Orax Desk: changing the ID needs the user's own ID server, never the public fallback.
+    if !crate::id_server_configured() {
+        return UNKNOWN_ERROR;
+    }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let rendezvous_servers = crate::ipc::get_rendezvous_servers(1_000).await;
     #[cfg(any(target_os = "android", target_os = "ios"))]

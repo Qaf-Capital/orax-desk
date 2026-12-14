@@ -467,6 +467,17 @@ impl Client {
         }
 
         let other_server = interface.get_lch().read().unwrap().other_server.clone();
+        // Orax Desk: connecting by ID needs an ID server set by the user; the public RustDesk
+        // servers (also the `id@public` alias) are never contacted. Direct IP is handled above.
+        match other_server.as_ref() {
+            Some((_, server, _)) if server == PUBLIC_SERVER => {
+                bail!("The public RustDesk servers are not used by Orax Desk. Set your own ID server in Settings > Network.");
+            }
+            None if !crate::id_server_configured() => {
+                bail!("No ID server is set. Set an ID server in Settings > Network to connect by ID, or connect by IP address.");
+            }
+            _ => {}
+        }
         let (peer, other_server, key, token) = if let Some((a, b, c)) = other_server.as_ref() {
             (a.as_ref(), b.as_ref(), c.as_ref(), "")
         } else {

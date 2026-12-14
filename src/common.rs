@@ -702,6 +702,10 @@ impl Drop for CheckTestNatType {
 }
 
 pub fn test_nat_type() {
+    // Orax Desk: with no ID server set there is nothing to test against (and no STUN probing).
+    if !id_server_configured() {
+        return;
+    }
     test_ipv6_sync();
     use std::sync::atomic::{AtomicBool, Ordering};
     std::thread::spawn(move || {
@@ -1275,6 +1279,13 @@ pub fn get_custom_rendezvous_server(custom: String) -> String {
     "".to_owned()
 }
 
+/// Orax Desk: true only when an ID/rendezvous server was set by the user or by the build's
+/// custom-client config. When false, nothing may contact the public RustDesk servers (the
+/// built-in `RENDEZVOUS_SERVERS` fallback and `admin.rustdesk.com` are never used).
+pub fn id_server_configured() -> bool {
+    !get_custom_rendezvous_server(Config::get_option("custom-rendezvous-server")).is_empty()
+}
+
 #[inline]
 pub fn get_api_server(api: String, custom: String) -> String {
     if Config::no_register_device() {
@@ -1317,7 +1328,8 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    // Orax Desk: no public API server fallback (stock RustDesk returns https://admin.rustdesk.com).
+    "".to_owned()
 }
 
 #[inline]
@@ -2825,6 +2837,10 @@ async fn test_bind_ipv6() -> ResultType<SocketAddr> {
 }
 
 pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
+    // Orax Desk: no ID server set, no public STUN probing.
+    if !id_server_configured() {
+        return None;
+    }
     {
         // One look and one claim of the minute, under one lock: two connections arriving
         // together would otherwise both find it over and both probe.

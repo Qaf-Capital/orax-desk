@@ -7,7 +7,8 @@ Orax Desk is a re-skinned build of [RustDesk](https://github.com/rustdesk/rustde
 
 ## What the `skin/orax-desk` branch changes
 
-Visual layer and branding only. No engine, protocol or behaviour changes.
+Visual layer and branding, plus one behaviour change: the no-public-server guard (see below).
+No protocol changes.
 
 * Colours: Orax dark / light palette (`flutter/lib/common.dart`, `flutter/lib/orax_skin.dart`).
 * Wordmark in the home pane (`flutter/assets/orax-dot-wordmark.svg`) and Orax app icon (`res/*.png`, `res/icon.ico`).
@@ -18,7 +19,8 @@ Visual layer and branding only. No engine, protocol or behaviour changes.
   name is `OraxDesk` (`ORAX_APP_NAME` in `src/common.rs`), which gives Orax Desk its own config
   directory and IPC socket (`/tmp/OraxDesk-<uid>`) so it never shares state with a RustDesk
   install on the same machine.
-* The ID / relay server setting stays configurable exactly as in upstream.
+* The ID / relay server setting stays configurable exactly as in upstream; only its *default* changed
+  (see the guard below).
 
 ## Behaviour notes (read before shipping)
 
@@ -31,3 +33,32 @@ Visual layer and branding only. No engine, protocol or behaviour changes.
   mockups (two-column "Allow remote control / Control remote desktop") is not implemented.
 * Laptop / server / tablet icons exist in the icon set but stock RustDesk reports only the OS, so
   they are not auto-detected (phone and desktop are).
+
+## No-public-server guard (default ID server is empty)
+
+Stock RustDesk falls back to its own public servers when no ID server is configured
+(`RENDEZVOUS_SERVERS` = `rs-ny.rustdesk.com` in `libs/hbb_common`, and `https://admin.rustdesk.com`
+as API server). Orax Desk must never talk to those, so a build with **no ID server configured**
+(the shipped default) contacts nothing:
+
+* **What "configured" means:** the `custom-rendezvous-server` option (user setting or the
+  build default) is non-empty
+  (`id_server_configured()` in `src/common.rs`). The persisted/cached server of an earlier run and the
+  built-in fallback list do not count.
+* **When not configured:** no rendezvous registration or heartbeat (`rendezvous_mediator.rs`), no NAT
+  test and no STUN/IPv6 probing (`common.rs`), no API/sysinfo/audit/heartbeat (the API server fallback
+  `https://admin.rustdesk.com` is now empty), no connect-by-ID and no ID change (`client.rs`,
+  `ui_interface.rs`; they fail with a clear message). The status line in the main window reads
+  "No ID server set - not contacting any server". Connecting by IP address / `host:port` and
+  accepting direct-IP connections still work (they never used a server).
+* **`id@public` is disabled:** the `public` alias for the public RustDesk servers is refused.
+* **Setting a server later works as before:** Settings > Network > ID server (and key). The guard is
+  re-evaluated on every registration pass, so no restart is needed.
+* **Where the real server goes:** when the Orax ID server exists, its address and public key become the
+  build default by inserting `custom-rendezvous-server` and `key` into `config::DEFAULT_SETTINGS` in
+  `load_custom_client()` (`src/common.rs`; upstream's signed `custom.txt` cannot be used, it needs RustDesk's
+  signing key). Users can still change both in Settings > Network. This build has no default server.
+* **Not changed:** the `hbb_common` submodule (still upstream, so its built-in fallback list and
+  `RS_PUB_KEY` constant exist but are unreachable). Links the user clicks in the UI (docs, privacy) open
+  the system browser and are not contacts of the app. The built-in update check is already off in
+  custom-client mode.

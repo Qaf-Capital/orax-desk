@@ -352,7 +352,14 @@ impl RendezvousMediator {
                 && !crate::platform::installing_service()
             {
                 let mut futs = Vec::new();
-                let servers = Config::get_rendezvous_servers();
+                // Orax Desk: no ID server set -> register with nobody (never the built-in public
+                // fallback). Re-checked on every pass, so setting a server later works without a
+                // restart; direct-IP connections are unaffected.
+                let servers = if crate::id_server_configured() {
+                    Config::get_rendezvous_servers()
+                } else {
+                    Vec::new()
+                };
                 SHOULD_EXIT.store(false, Ordering::SeqCst);
                 MANUAL_RESTARTED.store(false, Ordering::SeqCst);
                 for host in servers.clone() {
