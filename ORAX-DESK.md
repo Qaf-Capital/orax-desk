@@ -47,13 +47,14 @@ as API server). Orax Desk must never talk to those, so a build with **no ID serv
   built-in fallback list do not count.
 * **When not configured:** no rendezvous registration or heartbeat (`rendezvous_mediator.rs`), no NAT
   test and no STUN/IPv6 probing (`common.rs`), no API/sysinfo/audit/heartbeat (the API server fallback
-  `https://admin.rustdesk.com` is now empty), no connect-by-ID and no ID change (`client.rs`,
-  `ui_interface.rs`; they fail with a clear message). The status line in the main window reads
+  `https://admin.rustdesk.com` is now empty), no connect-by-ID, no ID change and no online-status query for
+  remembered peers (`client.rs`, `ui_interface.rs`; they fail with a clear message or show peers as offline). The status line in the main window reads
   "No ID server set - not contacting any server". Connecting by IP address / `host:port` and
   accepting direct-IP connections still work (they never used a server).
 * **`id@public` is disabled:** the `public` alias for the public RustDesk servers is refused.
 * **Setting a server later works as before:** Settings > Network > ID server (and key). The guard is
-  re-evaluated on every registration pass, so no restart is needed.
+  re-evaluated on every registration pass and every connection attempt. (NAT/STUN probing runs once at
+  start-up, so after a server is first set it is only retested on the next start.)
 * **Where the real server goes:** when the Orax ID server exists, its address and public key become the
   build default by inserting `custom-rendezvous-server` and `key` into `config::DEFAULT_SETTINGS` in
   `load_custom_client()` (`src/common.rs`; upstream's signed `custom.txt` cannot be used, it needs RustDesk's

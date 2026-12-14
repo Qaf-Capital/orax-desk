@@ -5381,6 +5381,10 @@ pub mod peer_online {
     }
 
     async fn create_online_stream() -> ResultType<Stream> {
+        // Orax Desk: no ID server set -> never ask a (public fallback) server for peers' online state.
+        if !crate::id_server_configured() {
+            bail!("No ID server is set");
+        }
         let (rendezvous_server, _servers, _contained) =
             crate::get_rendezvous_server(READ_TIMEOUT).await;
         let tmp: Vec<&str> = rendezvous_server.split(":").collect();
