@@ -55,10 +55,19 @@ as API server). Orax Desk must never talk to those, so a build with **no ID serv
 * **Setting a server later works as before:** Settings > Network > ID server (and key). The guard is
   re-evaluated on every registration pass and every connection attempt. (NAT/STUN probing runs once at
   start-up, so after a server is first set it is only retested on the next start.)
-* **Where the real server goes:** when the Orax ID server exists, its address and public key become the
-  build default by inserting `custom-rendezvous-server` and `key` into `config::DEFAULT_SETTINGS` in
-  `load_custom_client()` (`src/common.rs`; upstream's signed `custom.txt` cannot be used, it needs RustDesk's
-  signing key). Users can still change both in Settings > Network. This build has no default server.
+* **The Orax ID server (first-run default):** on its first start the app writes
+  `custom-rendezvous-server = relay.oraxcode.dev` and the server's public `key` into the user's own
+  options (`seed_orax_defaults()` in `src/common.rs`), with an `orax-defaults-seeded` marker; the relay
+  server stays empty (the server is stock hbbs, matchmaking only, no hbbr). They are ordinary user
+  settings, changeable in Settings > Network. They are seeded rather than put into `DEFAULT_SETTINGS`
+  because a default would silently come back when the user clears the field, which would make the
+  "No ID server set" state above unreachable. A server the user already has is never replaced, and a
+  marker present means nothing is ever re-seeded (so clearing the field stays cleared). The server's IP
+  address is not recorded in this repo, only the host name and the public key. (Upstream's signed
+  `custom.txt` cannot be used, it needs RustDesk's signing key.)
+* **No other host is contacted:** the API server is only used if the user sets one (stock derives
+  `host:21114` from the ID server, which matchmaking-only hbbs does not have), and public STUN / IPv6
+  route probing is off (`test_ipv6()` returns at once). NAT testing talks to the ID server only.
 * **Not changed:** the `hbb_common` submodule (still upstream, so its built-in fallback list and
   `RS_PUB_KEY` constant exist but are unreachable). Links the user clicks in the UI (docs, privacy) open
   the system browser and are not contacts of the app. The built-in update check is already off in

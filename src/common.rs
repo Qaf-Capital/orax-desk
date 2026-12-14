@@ -1314,21 +1314,10 @@ fn get_api_server_(api: String, custom: String) -> String {
     if !api.is_empty() {
         return api.to_owned();
     }
-    let s0 = get_custom_rendezvous_server(custom);
-    if !s0.is_empty() {
-        let s = crate::increase_port(&s0, -2);
-        if s == s0 {
-            let s = if hbb_common::is_ipv6_str(&s) && !s.starts_with('[') {
-                format!("[{s}]")
-            } else {
-                s
-            };
-            return format!("http://{}:{}", s, config::RENDEZVOUS_PORT - 2);
-        } else {
-            return format!("http://{}", s);
-        }
-    }
-    // Orax Desk: no public API server fallback (stock RustDesk returns https://admin.rustdesk.com).
+    // Orax Desk: no API server unless the user sets one. Stock RustDesk derives one from the ID
+    // server (host:21114) or falls back to https://admin.rustdesk.com; the Orax ID server is
+    // matchmaking only (no API), so neither is used.
+    let _ = custom;
     "".to_owned()
 }
 
@@ -2542,8 +2531,33 @@ pub fn get_display_app_name() -> String {
     }
 }
 
+/// Orax Desk's own ID server (stock hbbs, matchmaking only, no relay) and its public key.
+/// The key is public by design; the host's IP address is deliberately not recorded here.
+pub const ORAX_ID_SERVER: &str = "relay.oraxcode.dev";
+pub const ORAX_ID_SERVER_KEY: &str = "qKbuBjMpBPcRsUXywEg2IBFFr9RjuJw2wb5myXyc1M8=";
+const ORAX_DEFAULTS_MARKER: &str = "orax-defaults-seeded";
+
+/// First run only: write the Orax ID server and its key into the user's own options (the relay
+/// server stays empty). They are ordinary user settings, not build defaults, so the user can
+/// change them in Settings > Network, and clearing the field really clears it (a build default
+/// would silently come back). An ID server the user already has is never replaced, and once the
+/// marker is written nothing is ever re-seeded.
+fn seed_orax_defaults() {
+    if !Config::get_option(ORAX_DEFAULTS_MARKER).is_empty() {
+        return;
+    }
+    if Config::get_option("custom-rendezvous-server").is_empty() {
+        Config::set_option("custom-rendezvous-server".to_owned(), ORAX_ID_SERVER.to_owned());
+        if Config::get_option("key").is_empty() {
+            Config::set_option("key".to_owned(), ORAX_ID_SERVER_KEY.to_owned());
+        }
+    }
+    Config::set_option(ORAX_DEFAULTS_MARKER.to_owned(), "Y".to_owned());
+}
+
 pub fn load_custom_client() {
     *config::APP_NAME.write().unwrap() = ORAX_APP_NAME.to_owned();
+    seed_orax_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2837,8 +2851,9 @@ async fn test_bind_ipv6() -> ResultType<SocketAddr> {
 }
 
 pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
-    // Orax Desk: no ID server set, no public STUN probing.
-    if !id_server_configured() {
+    // Orax Desk: never probe public STUN servers (third-party hosts) and never ask the kernel
+    // for a route to a public address. The ID server is the only host contacted.
+    if true {
         return None;
     }
     {
