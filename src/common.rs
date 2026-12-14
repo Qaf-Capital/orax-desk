@@ -1314,10 +1314,21 @@ fn get_api_server_(api: String, custom: String) -> String {
     if !api.is_empty() {
         return api.to_owned();
     }
-    // Orax Desk: no API server unless the user sets one. Stock RustDesk derives one from the ID
-    // server (host:21114) or falls back to https://admin.rustdesk.com; the Orax ID server is
-    // matchmaking only (no API), so neither is used.
-    let _ = custom;
+    let s0 = get_custom_rendezvous_server(custom);
+    if !s0.is_empty() {
+        let s = crate::increase_port(&s0, -2);
+        if s == s0 {
+            let s = if hbb_common::is_ipv6_str(&s) && !s.starts_with('[') {
+                format!("[{s}]")
+            } else {
+                s
+            };
+            return format!("http://{}:{}", s, config::RENDEZVOUS_PORT - 2);
+        } else {
+            return format!("http://{}", s);
+        }
+    }
+    // Orax Desk: no public API server fallback (stock RustDesk returns https://admin.rustdesk.com).
     "".to_owned()
 }
 
@@ -2851,9 +2862,8 @@ async fn test_bind_ipv6() -> ResultType<SocketAddr> {
 }
 
 pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
-    // Orax Desk: never probe public STUN servers (third-party hosts) and never ask the kernel
-    // for a route to a public address. The ID server is the only host contacted.
-    if true {
+    // Orax Desk: no ID server set, no public STUN probing.
+    if !id_server_configured() {
         return None;
     }
     {
