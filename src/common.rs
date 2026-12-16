@@ -2574,7 +2574,10 @@ fn seed_orax_defaults() {
 
 pub fn load_custom_client() {
     *config::APP_NAME.write().unwrap() = ORAX_APP_NAME.to_owned();
-    *config::ORG.write().unwrap() = ORAX_ORG.to_owned();
+    #[cfg(target_os = "macos")]
+    {
+        *config::ORG.write().unwrap() = ORAX_ORG.to_owned();
+    }
     seed_orax_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
