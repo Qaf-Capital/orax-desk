@@ -10,7 +10,7 @@ RustDesk installed on the same computer. Skin and identity only: no networking o
 | Engine / app name (`hbb_common::config::APP_NAME`) | `RustDesk` | **`OraxDesk`** (set in `load_custom_client`, `src/common.rs`) |
 | URL scheme | `rustdesk://` | **`oraxdesk://`** (`get_uri_prefix()` = lower-cased app name) |
 | Bundle / application id | `com.carriez.rustdesk`, `com.carriez.flutter_hbb`, `com.carriez.flutterHbb` | **`dev.oraxcode.oraxdesk`** on macOS, iOS, Android, Linux (GTK application id) and Flatpak |
-| Organisation prefix (`hbb_common::config::ORG`) | `com.carriez` | **`dev.oraxcode`** (`ORAX_ORG`, `src/common.rs`) |
+| Organisation prefix (`hbb_common::config::ORG`, macOS only) | `com.carriez` | **`dev.oraxcode`** (`ORAX_ORG`, `src/common.rs`) |
 | Linux binary, unit, desktop files | `rustdesk`, `rustdesk.service`, `rustdesk.desktop` | **`oraxdesk`**, `oraxdesk.service`, `oraxdesk.desktop`, `oraxdesk-link.desktop` |
 | Settings folder | `~/.config/rustdesk` (`~/Library/Preferences/com.carriez.RustDesk`) | **`~/.config/oraxdesk`** (`~/Library/Preferences/dev.oraxcode.OraxDesk`) |
 
@@ -54,6 +54,7 @@ update check, "powered by" line); see `ORAX-DESK.md`.
   bundle id, product `OraxDesk.app`.
 - `flutter/macos/Runner/Base.lproj/MainMenu.xib`: Swift module `OraxDesk` (follows `PRODUCT_NAME`).
 - `flutter/macos/Runner/Info.plist`: URL scheme `oraxdesk`, URL name = bundle id, display name `Orax Desk`.
+- `build.py` (macOS part): app `OraxDesk.app`, volume `Orax Desk Installer`, disk image `oraxdesk-<version>.dmg`.
 - `src/platform/macos.rs`: launchd labels/paths use `ORAX_ORG` (`dev.oraxcode.OraxDesk_service` /
   `_server`) instead of `com.carriez`; the privileged install scripts get the same prefix through
   `correct_app_name()`.
@@ -74,6 +75,14 @@ update check, "powered by" line); see `ORAX-DESK.md`.
 ### iOS
 - `flutter/ios/Runner.xcodeproj/project.pbxproj`, `flutter/ios/exportOptions.plist`: bundle id.
 - `flutter/ios/Runner/Info.plist`: display name, URL name and scheme `oraxdesk`.
+
+## Not changed (the people building must know)
+- `.github/workflows/*` still refer to `RustDesk.app` and `rustdesk.exe`; they are upstream CI and are not used
+  for Orax builds. Use `build.py` (or the same commands by hand) and the names above.
+- macOS grants (screen recording, accessibility, input monitoring) belong to the bundle id, so they must be
+  granted again to `dev.oraxcode.oraxdesk`; the settings folder also moves, so an earlier Orax Desk install starts
+  with fresh settings (the default ID server is seeded again on first run).
+- Windows virtual-display and printer drivers keep their upstream names.
 
 ## How to check a build
 - Linux: `oraxdesk --get-id` with `HOME`/`XDG_*` in a scratch folder creates `<scratch>/.config/oraxdesk`;
