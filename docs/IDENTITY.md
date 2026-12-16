@@ -12,7 +12,7 @@ RustDesk installed on the same computer. Skin and identity only: no networking o
 | Bundle / application id | `com.carriez.rustdesk`, `com.carriez.flutter_hbb`, `com.carriez.flutterHbb` | **`dev.oraxcode.oraxdesk`** on macOS, iOS, Android, Linux (GTK application id) and Flatpak |
 | Organisation prefix (`hbb_common::config::ORG`) | `com.carriez` | **`dev.oraxcode`** (`ORAX_ORG`, `src/common.rs`) |
 | Linux binary, unit, desktop files | `rustdesk`, `rustdesk.service`, `rustdesk.desktop` | **`oraxdesk`**, `oraxdesk.service`, `oraxdesk.desktop`, `oraxdesk-link.desktop` |
-| Settings folder | `~/.config/RustDesk` (`~/Library/Preferences/com.carriez.RustDesk`) | **`~/.config/OraxDesk`** (`~/Library/Preferences/dev.oraxcode.OraxDesk`) |
+| Settings folder | `~/.config/rustdesk` (`~/Library/Preferences/com.carriez.RustDesk`) | **`~/.config/oraxdesk`** (`~/Library/Preferences/dev.oraxcode.OraxDesk`) |
 
 What already followed from the app name (RustDesk's own custom-client mechanism, no edit needed):
 config directory and files, IPC socket (`/tmp/OraxDesk-<uid>`), log folders, Windows service name,
@@ -76,7 +76,7 @@ update check, "powered by" line); see `ORAX-DESK.md`.
 - `flutter/ios/Runner/Info.plist`: display name, URL name and scheme `oraxdesk`.
 
 ## How to check a build
-- Linux: `oraxdesk --get-id` with `HOME`/`XDG_*` in a scratch folder creates `<scratch>/.config/OraxDesk`;
+- Linux: `oraxdesk --get-id` with `HOME`/`XDG_*` in a scratch folder creates `<scratch>/.config/oraxdesk`;
   `oraxdesk oraxdesk:///` is accepted, `oraxdesk rustdesk:///` is not.
 - macOS: `defaults read <app>/Contents/Info CFBundleIdentifier` = `dev.oraxcode.oraxdesk`; the URL types
   list only `oraxdesk`; the app is `OraxDesk.app`.

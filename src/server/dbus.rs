@@ -68,7 +68,7 @@ pub fn start_dbus_server() -> Result<(), Box<dyn Error>> {
     let name = dbus_name();
     let _ = conn.request_name(name.as_str(), false, true, false)?;
     let mut cr = Crossroads::new();
-    let token = cr.register(name.as_str(), handle_client_message);
+    let token = cr.register(name.clone(), handle_client_message);
     cr.insert(DBUS_PREFIX, &[token], ());
     cr.serve(&conn)?;
     Ok(())
