@@ -25,6 +25,9 @@ update check, "powered by" line); see `ORAX-DESK.md`.
 
 ### Common
 - `src/common.rs`: new `ORAX_ORG`; `load_custom_client()` also sets `config::ORG`.
+- `src/server/dbus.rs`: the session-bus name used to hand `<scheme>://` links to the running window is
+  `dev.oraxcode.oraxdesk` (stock keeps `org.rustdesk.rustdesk`); with the shared name a link for one app
+  would be delivered to the other app.
 - `src/auth_2fa.rs`: authenticator issuer text `Orax Desk`.
 - `Cargo.toml`: `[package.metadata.bundle]` name `OraxDesk`, identifier `dev.oraxcode.oraxdesk`
   (the crate and package names stay `rustdesk`, as do `librustdesk.*` and the source folders).
@@ -42,7 +45,7 @@ update check, "powered by" line); see `ORAX-DESK.md`.
   `res/pacman_install`, `res/rpm*.spec`, `appimage/AppImageBuilder-*.yml`.
 - Flatpak: `flatpak/rustdesk.json` -> `flatpak/oraxdesk.json`, `flatpak/com.rustdesk.RustDesk.metainfo.xml`
   -> `flatpak/dev.oraxcode.oraxdesk.metainfo.xml` (id `dev.oraxcode.oraxdesk`).
-- Left as upstream on purpose: `/usr/lib/rustdesk/libdrmtap.so.0` (an absolute path compiled into the
+- Left as upstream on purpose: the clipboard owner marker `dyn.com.rustdesk.owner` (`src/clipboard.rs`); `/usr/lib/rustdesk/libdrmtap.so.0` (an absolute path compiled into the
   `drm` feature, not used by Orax builds), package maintainer/homepage lines and the metainfo URLs.
 
 ### macOS
