@@ -1,4 +1,4 @@
-Name:       rustdesk
+Name:       oraxdesk
 Version:    1.1.9
 Release:    0
 Summary:    RPM package
@@ -21,26 +21,26 @@ The best open-source remote desktop client software, written in Rust.
 
 %install
 mkdir -p %{buildroot}/usr/bin/
-mkdir -p %{buildroot}/usr/share/rustdesk/
-mkdir -p %{buildroot}/usr/share/rustdesk/files/
+mkdir -p %{buildroot}/usr/share/oraxdesk/
+mkdir -p %{buildroot}/usr/share/oraxdesk/files/
 mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps/
 mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps/
-install -m 755 $HBB/target/release/rustdesk %{buildroot}/usr/bin/rustdesk
-install $HBB/libsciter-gtk.so %{buildroot}/usr/share/rustdesk/libsciter-gtk.so
-install $HBB/res/rustdesk.service %{buildroot}/usr/share/rustdesk/files/
-install $HBB/res/128x128@2x.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/rustdesk.png
-install $HBB/res/scalable.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/rustdesk.svg
-install $HBB/res/rustdesk.desktop %{buildroot}/usr/share/rustdesk/files/
-install $HBB/res/rustdesk-link.desktop %{buildroot}/usr/share/rustdesk/files/
+install -m 755 $HBB/target/release/rustdesk %{buildroot}/usr/bin/oraxdesk
+install $HBB/libsciter-gtk.so %{buildroot}/usr/share/oraxdesk/libsciter-gtk.so
+install $HBB/res/oraxdesk.service %{buildroot}/usr/share/oraxdesk/files/
+install $HBB/res/128x128@2x.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/oraxdesk.png
+install $HBB/res/scalable.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/oraxdesk.svg
+install $HBB/res/oraxdesk.desktop %{buildroot}/usr/share/oraxdesk/files/
+install $HBB/res/oraxdesk-link.desktop %{buildroot}/usr/share/oraxdesk/files/
 
 %files
-/usr/bin/rustdesk
-/usr/share/rustdesk/libsciter-gtk.so
-/usr/share/rustdesk/files/rustdesk.service
-/usr/share/icons/hicolor/256x256/apps/rustdesk.png
-/usr/share/icons/hicolor/scalable/apps/rustdesk.svg
-/usr/share/rustdesk/files/rustdesk.desktop
-/usr/share/rustdesk/files/rustdesk-link.desktop
+/usr/bin/oraxdesk
+/usr/share/oraxdesk/libsciter-gtk.so
+/usr/share/oraxdesk/files/oraxdesk.service
+/usr/share/icons/hicolor/256x256/apps/oraxdesk.png
+/usr/share/icons/hicolor/scalable/apps/oraxdesk.svg
+/usr/share/oraxdesk/files/oraxdesk.desktop
+/usr/share/oraxdesk/files/oraxdesk-link.desktop
 
 %changelog
 # let's skip this for now
@@ -53,26 +53,26 @@ case "$1" in
   ;;
   2)
     # for upgrade
-    systemctl stop rustdesk || true
+    systemctl stop oraxdesk || true
   ;;
 esac
 
 %post
-cp /usr/share/rustdesk/files/rustdesk.service /etc/systemd/system/rustdesk.service
-cp /usr/share/rustdesk/files/rustdesk.desktop /usr/share/applications/
-cp /usr/share/rustdesk/files/rustdesk-link.desktop /usr/share/applications/
+cp /usr/share/oraxdesk/files/oraxdesk.service /etc/systemd/system/oraxdesk.service
+cp /usr/share/oraxdesk/files/oraxdesk.desktop /usr/share/applications/
+cp /usr/share/oraxdesk/files/oraxdesk-link.desktop /usr/share/applications/
 systemctl daemon-reload
-systemctl enable rustdesk
-systemctl start rustdesk
+systemctl enable oraxdesk
+systemctl start oraxdesk
 update-desktop-database
 
 %preun
 case "$1" in
   0)
     # for uninstall
-    systemctl stop rustdesk || true
-    systemctl disable rustdesk || true
-    rm /etc/systemd/system/rustdesk.service || true
+    systemctl stop oraxdesk || true
+    systemctl disable oraxdesk || true
+    rm /etc/systemd/system/oraxdesk.service || true
   ;;
   1)
     # for upgrade
@@ -83,8 +83,8 @@ esac
 case "$1" in
   0)
     # for uninstall
-    rm /usr/share/applications/rustdesk.desktop || true
-    rm /usr/share/applications/rustdesk-link.desktop || true
+    rm /usr/share/applications/oraxdesk.desktop || true
+    rm /usr/share/applications/oraxdesk-link.desktop || true
     update-desktop-database
   ;;
   1)

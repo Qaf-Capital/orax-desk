@@ -2532,6 +2532,12 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 /// stock RustDesk install on the same machine. The UI shows "Orax Desk".
 pub const ORAX_APP_NAME: &str = "OraxDesk";
 
+/// Reverse-DNS organisation prefix of Orax Desk. It replaces upstream's `com.carriez` in the
+/// macOS config folder (`~/Library/Preferences/dev.oraxcode.OraxDesk`) and in the launchd
+/// labels, so none of them can match a stock RustDesk. The bundle id on every platform is
+/// `dev.oraxcode.oraxdesk`.
+pub const ORAX_ORG: &str = "dev.oraxcode";
+
 /// Name shown to the user: "Orax Desk" for the Orax build, otherwise the engine name.
 pub fn get_display_app_name() -> String {
     let name = get_app_name();
@@ -2568,6 +2574,7 @@ fn seed_orax_defaults() {
 
 pub fn load_custom_client() {
     *config::APP_NAME.write().unwrap() = ORAX_APP_NAME.to_owned();
+    *config::ORG.write().unwrap() = ORAX_ORG.to_owned();
     seed_orax_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {

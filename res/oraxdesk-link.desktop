@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Orax Desk
+NoDisplay=true
+MimeType=x-scheme-handler/oraxdesk;
+TryExec=oraxdesk
+Exec=oraxdesk %u
+Icon=oraxdesk
+Terminal=false
+Type=Application
+StartupNotify=false
+StartupWMClass=oraxdesk
