@@ -3,7 +3,7 @@ use crate::{
     common::PORTABLE_APPNAME_RUNTIME_ENV_KEY,
     custom_server::*,
     ipc,
-    privacy_mode::win_topmost_window::{self, WIN_TOPMOST_INJECTED_PROCESS_EXE},
+    privacy_mode::win_topmost_window,
 };
 use base::message_proto::{DisplayInfo, Resolution, WindowsSession};
 use hbb_common::{
@@ -1465,7 +1465,6 @@ pub fn check_update_broker_process() -> ResultType<()> {
     let cmds = format!(
         "
         chcp 65001
-        taskkill /F /IM {process_exe}
         copy /Y \"{origin_process_exe}\" \"{cur_exe}\"
     ",
         cur_exe = cur_exe.to_string_lossy(),
@@ -1890,13 +1889,11 @@ fn get_before_uninstall(kill_self: bool) -> ResultType<String> {
         "
     chcp 65001
     {remove_service}
-    taskkill /F /IM {broker_exe}
     taskkill /F /IM {app_name}.exe{filter}
     reg delete HKEY_CLASSES_ROOT\\.{ext} /f
     reg delete HKEY_CLASSES_ROOT\\{ext} /f
     netsh advfirewall firewall delete rule name=\"{app_name} Service\"
     ",
-        broker_exe = WIN_TOPMOST_INJECTED_PROCESS_EXE,
     ))
 }
 
@@ -1922,11 +1919,9 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
         bail!("MSI product code was not found in {subkey}");
     }
 
-    let mut uninstall_cert_cmd = "".to_string();
     let mut uninstall_printer_cmd = "".to_string();
     if let Ok(exe) = std::env::current_exe() {
         if let Some(exe_path) = exe.to_str() {
-            uninstall_cert_cmd = format!("\"{}\" --uninstall-cert", exe_path);
             if uninstall_printer {
                 uninstall_printer_cmd = format!("\"{}\" --uninstall-remote-printer", &exe_path);
             }
@@ -1936,7 +1931,6 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
         "
     {before_uninstall}
     {uninstall_printer_cmd}
-    {uninstall_cert_cmd}
     reg delete {subkey} /f
     {uninstall_amyuni_idd}
     if exist \"{path}\" rd /s /q \"{path}\"
@@ -3220,25 +3214,6 @@ pub fn user_accessible_folder() -> ResultType<PathBuf> {
 }
 
 #[inline]
-pub fn uninstall_cert() -> ResultType<()> {
-    cert::uninstall_cert()
-}
-
-mod cert {
-    use hbb_common::ResultType;
-
-    extern "C" {
-        fn DeleteRustDeskTestCertsW();
-    }
-    pub fn uninstall_cert() -> ResultType<()> {
-        unsafe {
-            DeleteRustDeskTestCertsW();
-        }
-        Ok(())
-    }
-}
-
-#[inline]
 pub fn get_char_from_vk(vk: u32) -> Option<char> {
     get_char_from_unicode(get_unicode_from_vk(vk)?)
 }
@@ -3428,11 +3403,9 @@ pub fn uninstall_service(show_new_window: bool, _: bool) -> bool {
     chcp 65001
     {remove_service}
     if exist \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\" del /f /q \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\"
-    taskkill /F /IM {broker_exe}
     taskkill /F /IM {app_name}.exe{filter}
     ",
         app_name = crate::get_app_name(),
-        broker_exe = WIN_TOPMOST_INJECTED_PROCESS_EXE,
     );
     if let Err(err) = run_cmds(cmds, false, "uninstall") {
         Config::set_option("stop-service".into(), "".into());
@@ -4176,10 +4149,10 @@ pub fn try_remove_temp_update_files() {
         if let Ok(entry) = entry {
             let path = entry.path();
             if let Some(file_name) = path.file_name().and_then(|n| n.to_str()) {
-                // Match downloaded installers, verified copies, and abandoned handoff scripts.
-                if (file_name.starts_with("rustdesk-")
+                // Match verified copies, and abandoned handoff scripts.
+                if (file_name.starts_with("oraxdesk-verified-")
                     && (file_name.ends_with(".msi") || file_name.ends_with(".exe")))
-                    || (file_name.starts_with("rustdesk_install_") && file_name.ends_with(".bat"))
+                    || (file_name.starts_with("oraxdesk_install_") && file_name.ends_with(".bat"))
                 {
                     // Skip files modified within the last hour to avoid deleting files being downloaded
                     if let Ok(metadata) = std::fs::metadata(&path) {
@@ -4200,18 +4173,6 @@ pub fn try_remove_temp_update_files() {
             }
         }
     }
-}
-
-#[inline]
-pub fn try_kill_broker() {
-    allow_err!(std::process::Command::new("cmd")
-        .arg("/c")
-        .arg(&format!(
-            "taskkill /F /IM {}",
-            WIN_TOPMOST_INJECTED_PROCESS_EXE
-        ))
-        .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
-        .spawn());
 }
 
 pub fn message_box(text: &str) {

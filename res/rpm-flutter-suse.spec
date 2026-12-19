@@ -10,8 +10,8 @@ Recommends: libayatana-appindicator3-1 xdotool libdrm.so.2()(64bit) libEGL.so.1(
 Provides:   libdesktop_drop_plugin.so()(64bit), libdesktop_multi_window_plugin.so()(64bit), libfile_selector_linux_plugin.so()(64bit), libflutter_custom_cursor_plugin.so()(64bit), libflutter_linux_gtk.so()(64bit), libscreen_retriever_plugin.so()(64bit), libtray_manager_plugin.so()(64bit), liburl_launcher_linux_plugin.so()(64bit), libwindow_manager_plugin.so()(64bit), libwindow_size_plugin.so()(64bit), libtexture_rgba_renderer_plugin.so()(64bit)
 # libdrmtap is dlopen-ed by the root service only when DRM capture is on, and falls back if it cannot
 # load, so its own dependencies (newer glibc, EGL, libdrm) must not become requirements of the package.
-%global __requires_exclude_from ^/usr/lib/rustdesk/.*$
-%global __provides_exclude_from ^/usr/lib/rustdesk/.*$
+%global __requires_exclude_from ^/usr/lib/oraxdesk/.*$
+%global __provides_exclude_from ^/usr/lib/oraxdesk/.*$
 
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Scriptlets/
 
@@ -35,13 +35,13 @@ install -Dm 644 $HBB/res/oraxdesk.desktop -t "%{buildroot}/usr/share/oraxdesk/fi
 install -Dm 644 $HBB/res/oraxdesk-link.desktop -t "%{buildroot}/usr/share/oraxdesk/files"
 install -Dm 644 $HBB/res/128x128@2x.png "%{buildroot}/usr/share/icons/hicolor/256x256/apps/oraxdesk.png"
 install -Dm 644 $HBB/res/scalable.svg "%{buildroot}/usr/share/icons/hicolor/scalable/apps/oraxdesk.svg"
-mkdir -p "%{buildroot}/usr/lib/rustdesk"
+mkdir -p "%{buildroot}/usr/lib/oraxdesk"
 so=$(find "${DRMTAP_PREBUILT_DIR:-${HBB}/third_party/libdrmtap/build-pkg}" -maxdepth 1 -type f -name 'libdrmtap.so.0.*' 2>/dev/null || true)
-if [ -n "$so" ]; then install -Dm 755 "$so" -t "%{buildroot}/usr/lib/rustdesk"; ln -s "$(basename "$so")" "%{buildroot}/usr/lib/rustdesk/libdrmtap.so.0"; fi
+if [ -n "$so" ]; then install -Dm 755 "$so" -t "%{buildroot}/usr/lib/oraxdesk"; ln -s "$(basename "$so")" "%{buildroot}/usr/lib/oraxdesk/libdrmtap.so.0"; fi
 
 %files
 /usr/share/oraxdesk/*
-/usr/lib/rustdesk
+/usr/lib/oraxdesk
 /usr/share/oraxdesk/files/oraxdesk.service
 /usr/share/icons/hicolor/256x256/apps/oraxdesk.png
 /usr/share/icons/hicolor/scalable/apps/oraxdesk.svg
@@ -91,8 +91,8 @@ case "$1" in
   0)
     # for uninstall
     rm /usr/bin/oraxdesk || true
-    rmdir /usr/lib/rustdesk || true
-    rmdir /usr/local/rustdesk || true
+    rmdir /usr/lib/oraxdesk || true
+    rmdir /usr/local/oraxdesk || true
     rmdir /usr/share/oraxdesk || true
     rm /usr/share/applications/oraxdesk.desktop || true
     rm /usr/share/applications/oraxdesk-link.desktop || true
@@ -100,7 +100,7 @@ case "$1" in
   ;;
   1)
     # for upgrade
-    rmdir /usr/lib/rustdesk || true
-    rmdir /usr/local/rustdesk || true
+    rmdir /usr/lib/oraxdesk || true
+    rmdir /usr/local/oraxdesk || true
   ;;
 esac

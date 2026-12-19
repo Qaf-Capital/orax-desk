@@ -6,13 +6,8 @@ After=systemd-user-sessions.service
 [Service]
 Type=simple
 ExecStart=/usr/bin/oraxdesk --service
-# kill --tray and --server both
-ExecStop=pkill -f "oraxdesk --"
-# below two lines do not work, have to use above one line
-#ExecStop=pkill -f "oraxdesk --tray"
-#ExecStop=pkill -f "oraxdesk --server"
 PIDFile=/run/oraxdesk.pid
-KillMode=mixed
+KillMode=control-group
 TimeoutStopSec=30
 User=root
 LimitNOFILE=100000

@@ -315,8 +315,7 @@ pub fn core_main() -> Option<CoreMainAction> {
                     .ok();
                 return None;
             } else if args[0] == "--uninstall-cert" {
-                #[cfg(windows)]
-                hbb_common::allow_err!(crate::platform::windows::uninstall_cert());
+                // Orax Desk does not own upstream test certificates.
                 return None;
             } else if args[0] == "--install-idd" {
                 #[cfg(windows)]

@@ -45,8 +45,7 @@ update check, "powered by" line); see `ORAX-DESK.md`.
   `res/pacman_install`, `res/rpm*.spec`, `appimage/AppImageBuilder-*.yml`.
 - Flatpak: `flatpak/rustdesk.json` -> `flatpak/oraxdesk.json`, `flatpak/com.rustdesk.RustDesk.metainfo.xml`
   -> `flatpak/dev.oraxcode.oraxdesk.metainfo.xml` (id `dev.oraxcode.oraxdesk`).
-- Left as upstream on purpose: the clipboard owner marker `dyn.com.rustdesk.owner` (`src/clipboard.rs`); `/usr/lib/rustdesk/libdrmtap.so.0` (an absolute path compiled into the
-  `drm` feature, not used by Orax builds), package maintainer/homepage lines and the metainfo URLs.
+- Clipboard ownership still uses the upstream marker `dyn.com.rustdesk.owner`. DRM builds load `/usr/lib/oraxdesk/libdrmtap.so.0`.
 
 ### macOS
 - `flutter/macos/Runner/Configs/AppInfo.xcconfig`: `PRODUCT_NAME = OraxDesk`, bundle id.
