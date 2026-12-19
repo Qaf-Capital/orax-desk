@@ -55,6 +55,20 @@ class SharedWindowsResources(unittest.TestCase):
         display = source('src/virtual_display_manager.rs').split('pub mod amyuni_idd')[1].split('mod windows')[0]
         self.assertNotRegex(display, 'usbmmidd|device_io_control|install_driver')
 
+    def test_resolution_request_checks_adapter_before_any_change(self):
+        request = source('src/server/connection.rs').split('fn change_resolution(&mut self,')[1].split('pub async fn')[0]
+        guard = 'if !virtual_display_manager::can_change_resolution(&name)'
+        self.assertIn(guard, request)
+        for action in ('change_resolution_if_is_virtual_display(', 'set_last_changed_resolution(',
+                       'crate::platform::change_resolution('):
+            self.assertIn('return;', request.split(action)[0].split(guard)[1])
+
+    def test_resolution_restore_rechecks_adapter_at_windows_write(self):
+        restore = source('src/server/display_service.rs').split('pub fn restore_resolutions()')[1]
+        self.assertIn('crate::platform::change_resolution(name,', restore.split('CHANGED_RESOLUTIONS.write')[0])
+        write = source('src/platform/windows.rs').split('fn change_resolution_directly(')[1].split('ChangeDisplaySettingsExW(')[0]
+        self.assertRegex(write, r'if !crate::virtual_display_manager::can_change_resolution\(name\)\s*\{\s*return Ok\(\(\)\);')
+
     def test_owned_overlay(self):
         top = source('src/privacy_mode/win_topmost_window.rs')
         self.assertIn('"OraxDeskPrivacyWindow"', top)

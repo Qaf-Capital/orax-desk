@@ -3114,6 +3114,10 @@ pub(super) fn change_resolution_directly(
     width: usize,
     height: usize,
 ) -> ResultType<()> {
+    // Windows can reassign a display name before the last session disconnects.
+    if !crate::virtual_display_manager::can_change_resolution(name) {
+        return Ok(());
+    }
     let device_name = str_to_device_name(name);
     unsafe {
         let mut dm: DEVMODEW = std::mem::zeroed();

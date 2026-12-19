@@ -408,11 +408,9 @@ pub mod amyuni_idd {
     pub fn get_monitor_count() -> usize {
         0
     }
-
-    pub fn is_my_display(_name: &str) -> bool {
-        false
-    }
 }
+
+pub(crate) use windows::can_change_resolution;
 
 mod windows {
     use std::ptr::null_mut;
@@ -449,6 +447,69 @@ mod windows {
             false
         } else {
             &device_name[..name.len()] == name && device_name.as_bytes()[name.len() as usize] == 0
+        }
+    }
+
+    // Resolve the current adapter, even for a name saved by an earlier session.
+    // An empty list of owned displays says nothing about foreign adapters.
+    pub(crate) fn can_change_resolution(name: &str) -> bool {
+        let mut dd: DISPLAY_DEVICEW = unsafe { std::mem::zeroed() };
+        dd.cb = std::mem::size_of::<DISPLAY_DEVICEW>() as DWORD;
+        for index in 0.. {
+            if unsafe { EnumDisplayDevicesW(null_mut(), index, &mut dd, 0) } == FALSE {
+                break;
+            }
+            if !wide_field(&dd.DeviceName).eq_ignore_ascii_case(name) {
+                continue;
+            }
+            return dd.StateFlags & DISPLAY_DEVICE_ACTIVE != 0
+                && dd.StateFlags & DISPLAY_DEVICE_MIRRORING_DRIVER == 0
+                && adapter_allows_resolution(
+                    name,
+                    &wide_field(&dd.DeviceString),
+                    &wide_field(&dd.DeviceID),
+                );
+        }
+        false
+    }
+
+    fn wide_field(field: &[u16]) -> String {
+        let end = field.iter().position(|&c| c == 0).unwrap_or(field.len());
+        String::from_utf16_lossy(&field[..end])
+    }
+
+    fn adapter_allows_resolution(name: &str, description: &str, id: &str) -> bool {
+        if name.is_empty()
+            || description.is_empty()
+            || description.eq_ignore_ascii_case(super::AMYUNI_IDD_DEVICE_STRING.trim_end_matches('\0'))
+            || id.split('\\').any(|part| part.eq_ignore_ascii_case("usbmmidd"))
+        {
+            return false;
+        }
+        !description.eq_ignore_ascii_case(super::RUSTDESK_IDD_DEVICE_STRING.trim_end_matches('\0'))
+            || super::rustdesk_idd::is_virtual_display(name)
+    }
+
+    #[cfg(test)]
+    mod resolution_tests {
+        use super::{adapter_allows_resolution, wide_field};
+
+        #[test]
+        fn display_name_reassigned_before_restore() {
+            let name = r"\\.\DISPLAY1";
+            assert!(adapter_allows_resolution(name, "Physical GPU", r"PCI\VEN_1234"));
+            assert!(!adapter_allows_resolution(name, "Virtual", r"ROOT\USBMMIDD\0000"));
+        }
+
+        #[test]
+        fn amyuni_description_alone_blocks_change() {
+            let field: Vec<_> = "USB Mobile Monitor Virtual Display\0padding".encode_utf16().collect();
+            assert!(!adapter_allows_resolution(r"\\.\DISPLAY2", &wide_field(&field), ""));
+        }
+
+        #[test]
+        fn missing_adapter_description_blocks_change() {
+            assert!(!adapter_allows_resolution(r"\\.\DISPLAY3", "", ""));
         }
     }
 

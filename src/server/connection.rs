@@ -5003,6 +5003,10 @@ impl Connection<'_> {
                 if let Some(display) = displays.get(display_idx) {
                     let name = display.name();
                     #[cfg(windows)]
+                    if !virtual_display_manager::can_change_resolution(&name) {
+                        return;
+                    }
+                    #[cfg(windows)]
                     if let Some(_ok) =
                         virtual_display_manager::rustdesk_idd::change_resolution_if_is_virtual_display(
                             &name,
@@ -5012,12 +5016,6 @@ impl Connection<'_> {
                     {
                         return;
                     }
-                    #[allow(unused_mut)]
-                    let mut record_changed = true;
-                    #[cfg(windows)]
-                    if virtual_display_manager::amyuni_idd::is_my_display(&name) {
-                        record_changed = false;
-                    }
                     #[cfg(not(target_os = "macos"))]
                     let scale = 1.0;
                     #[cfg(target_os = "macos")]
@@ -5026,13 +5024,11 @@ impl Connection<'_> {
                         ((display.width() as f64) / scale).round() as _,
                         (display.height() as f64 / scale).round() as _,
                     );
-                    if record_changed {
-                        display_service::set_last_changed_resolution(
-                            &name,
-                            original,
-                            (r.width, r.height),
-                        );
-                    }
+                    display_service::set_last_changed_resolution(
+                        &name,
+                        original,
+                        (r.width, r.height),
+                    );
                     if let Err(e) =
                         crate::platform::change_resolution(&name, r.width as _, r.height as _)
                     {
