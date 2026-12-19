@@ -1,4 +1,4 @@
-use super::win_topmost_window::PRIVACY_WINDOW_NAME;
+use super::win_topmost_window::{owned_overlay, PRIVACY_WINDOW_CLASS, PRIVACY_WINDOW_NAME};
 use hbb_common::{bail, log, ResultType};
 use std::time::Instant;
 
@@ -21,7 +21,7 @@ pub fn create_capturer(
             let mut ok = false;
             let check_begin = Instant::now();
             while check_begin.elapsed().as_secs() < 5 {
-                match c1.exclude("", PRIVACY_WINDOW_NAME) {
+                match c1.exclude_owned(PRIVACY_WINDOW_CLASS, PRIVACY_WINDOW_NAME, owned_overlay) {
                     Ok(false) => {
                         ok = false;
                         std::thread::sleep(std::time::Duration::from_millis(500));

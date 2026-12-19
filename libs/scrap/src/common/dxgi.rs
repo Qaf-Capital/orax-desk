@@ -244,7 +244,16 @@ impl CapturerMag {
     }
 
     pub fn exclude(&mut self, cls: &str, name: &str) -> io::Result<bool> {
-        self.inner.exclude(cls, name)
+        self.inner.exclude(cls, name, None)
+    }
+
+    pub fn exclude_owned(
+        &mut self,
+        cls: &str,
+        name: &str,
+        owner: fn(usize, u32) -> bool,
+    ) -> io::Result<bool> {
+        self.inner.exclude(cls, name, Some(owner))
     }
     // ((x, y), w, h)
     pub fn get_rect(&self) -> ((i32, i32), usize, usize) {

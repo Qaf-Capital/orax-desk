@@ -2,7 +2,7 @@
 
 Orax Desk is built from RustDesk (AGPL-3.0, copyright notices kept). This file lists what makes the
 application a separate program, so that it never reads, changes, replaces or answers for a stock
-RustDesk installed on the same computer. Skin and identity only: no networking or protocol change.
+RustDesk installed on the same computer. Networking and protocol behavior are unchanged.
 
 | What | Stock RustDesk | Orax Desk |
 |---|---|---|
@@ -34,6 +34,9 @@ update check, "powered by" line); see `ORAX-DESK.md`.
 - `docs/IDENTITY.md` (this file).
 
 ### Linux
+- The Orax launcher accepts an inspected native Orax Desk runner from the deb installation.
+  It refuses AppImages for launch, ID lookup, hosting and viewing. The bundled runner cannot
+  establish the identity of the outer runtime or AppRun.
 - `flutter/linux/CMakeLists.txt`: executable `oraxdesk`, GTK application id `dev.oraxcode.oraxdesk`.
 - `flutter/linux/my_application.cc`: window icon name `oraxdesk`.
 - `res/rustdesk.desktop`, `res/rustdesk-link.desktop`, `res/rustdesk.service` renamed to
@@ -53,12 +56,20 @@ update check, "powered by" line); see `ORAX-DESK.md`.
   bundle id, product `OraxDesk.app`.
 - `flutter/macos/Runner/Base.lproj/MainMenu.xib`: Swift module `OraxDesk` (follows `PRODUCT_NAME`).
 - `flutter/macos/Runner/Info.plist`: URL scheme `oraxdesk`, URL name = bundle id, display name `Orax Desk`.
-- `build.py` (macOS part): app `OraxDesk.app`, volume `Orax Desk Installer`, disk image `oraxdesk-<version>.dmg`.
+- `build.py` builds `OraxDesk.app`. Its create-dmg example is inactive.
 - `src/platform/macos.rs`: launchd labels/paths use `ORAX_ORG` (`dev.oraxcode.OraxDesk_service` /
   `_server`) instead of `com.carriez`; the privileged install scripts get the same prefix through
   `correct_app_name()`.
 
 ### Windows
+- EXE and MSI install, update and removal omit shared driver actions. Orax Desk cannot
+  install, change or remove usbmmidd or the RustDesk v4 Printer Driver. Amyuni virtual
+  displays are unavailable, including headless and virtual-display privacy mode.
+  A printer installation request reports that shared driver setup is unavailable.
+- The privacy overlay uses the child handle and PID of `RuntimeBroker_oraxdesk.exe`.
+  The stock DLL supplies its window class. Only windows of that live child are renamed
+  `OraxDeskPrivacyWindow` and used for visibility and magnifier exclusion. Capture
+  rechecks ownership on refresh and fails when no owned window is available.
 - `flutter/windows/CMakeLists.txt`: executable `OraxDesk.exe`.
 - `flutter/windows/runner/Runner.rc`: product, description, internal and original file names.
 - `src/platform/windows.rs`: custom-client staging folder uses the app name; two user-visible strings.
@@ -81,7 +92,6 @@ update check, "powered by" line); see `ORAX-DESK.md`.
 - macOS grants (screen recording, accessibility, input monitoring) belong to the bundle id, so they must be
   granted again to `dev.oraxcode.oraxdesk`; the settings folder also moves, so an earlier Orax Desk install starts
   with fresh settings (the default ID server is seeded again on first run).
-- Windows virtual-display and printer drivers keep their upstream names.
 
 ## How to check a build
 - Linux: `oraxdesk --get-id` with `HOME`/`XDG_*` in a scratch folder creates `<scratch>/.config/oraxdesk`;

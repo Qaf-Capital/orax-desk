@@ -52,7 +52,9 @@ lazy_static::lazy_static! {
     static ref MAG_BUFFER: Mutex<(bool, Vec<u8>)> =  Default::default();
 }
 
-fn find_windows(cls: &str, name: &str) -> Result<Vec<HWND>> {
+type OwnerCheck = fn(usize, u32) -> bool;
+
+fn find_windows(cls: &str, name: &str, owner: Option<OwnerCheck>) -> Result<Vec<HWND>> {
     let name_c = CString::new(name)?;
     let cls_c = if cls.is_empty() {
         None
@@ -67,13 +69,24 @@ fn find_windows(cls: &str, name: &str) -> Result<Vec<HWND>> {
                 NULL as _,
                 after,
                 cls_c.as_ref().map_or(NULL as _, |c| c.as_ptr()),
-                name_c.as_ptr(),
+                // The broker may recreate a window with its initial title.
+                if owner.is_some() {
+                    NULL as _
+                } else {
+                    name_c.as_ptr()
+                },
             );
             if hwnd.is_null() {
                 break;
             }
-            hwnds.push(hwnd);
             after = hwnd;
+            if let Some(check) = owner {
+                let mut pid = 0;
+                if GetWindowThreadProcessId(hwnd, &mut pid) == 0 || !check(hwnd as usize, pid) {
+                    continue;
+                }
+            }
+            hwnds.push(hwnd);
         }
     }
     Ok(hwnds)
@@ -274,7 +287,7 @@ pub struct CapturerMag {
     rect: RECT,
     width: usize,
     height: usize,
-    excluded_window_target: Option<(String, String)>,
+    excluded_window_target: Option<(String, String, Option<OwnerCheck>)>,
     excluded_windows: Vec<HWND>,
 }
 
@@ -470,10 +483,10 @@ impl CapturerMag {
         Ok(s)
     }
 
-    pub(crate) fn exclude(&mut self, cls: &str, name: &str) -> Result<bool> {
-        let mut hwnds = find_windows(cls, name)?;
+    pub(crate) fn exclude(&mut self, cls: &str, name: &str, owner: Option<OwnerCheck>) -> Result<bool> {
+        let mut hwnds = find_windows(cls, name, owner)?;
         hwnds.sort_unstable_by_key(|hwnd| *hwnd as usize);
-        self.excluded_window_target = Some((cls.to_owned(), name.to_owned()));
+        self.excluded_window_target = Some((cls.to_owned(), name.to_owned(), owner));
         if hwnds.is_empty() {
             self.excluded_windows.clear();
             return Ok(false);
@@ -485,15 +498,20 @@ impl CapturerMag {
     }
 
     fn refresh_excluded_windows(&mut self) -> Result<()> {
-        let Some((cls, name)) = self.excluded_window_target.as_ref() else {
+        let Some((cls, name, owner)) = self.excluded_window_target.as_ref() else {
             return Ok(());
         };
-        let mut hwnds = find_windows(cls, name)?;
+        let owner = *owner;
+        let mut hwnds = find_windows(cls, name, owner)?;
         hwnds.sort_unstable_by_key(|hwnd| *hwnd as usize);
         // This runs from frame() because refreshed privacy overlays get new
         // HWNDs. It is only used on the legacy magnifier backend while privacy
         // mode is active; if it shows up as hot-path cost, throttle this check.
-        // Keep the previous filter list while privacy windows are being recreated.
+        // Never capture with stale handles when the owned overlay disappears.
+        if owner.is_some() && hwnds.is_empty() {
+            self.excluded_windows.clear();
+            return Err(Error::new(ErrorKind::NotFound, "Privacy window unavailable"));
+        }
         if hwnds.is_empty() || hwnds == self.excluded_windows {
             return Ok(());
         }

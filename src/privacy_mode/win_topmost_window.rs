@@ -33,7 +33,47 @@ pub const ORIGIN_PROCESS_EXE: &'static str = "C:\\Windows\\System32\\RuntimeBrok
 pub const WIN_TOPMOST_INJECTED_PROCESS_EXE: &'static str = "RuntimeBroker_oraxdesk.exe";
 pub const INJECTED_PROCESS_EXE: &'static str = WIN_TOPMOST_INJECTED_PROCESS_EXE;
 pub(super) const PRIVACY_WINDOW_CLASS: &'static str = "RustDeskPrivacyWindowClass";
-pub(super) const PRIVACY_WINDOW_NAME: &'static str = "RustDeskPrivacyWindow";
+pub(super) const PRIVACY_WINDOW_NAME: &'static str = "OraxDeskPrivacyWindow";
+
+// Keep the child handle live while checking ownership. A saved PID alone
+// could identify a different process after the broker exits.
+static BROKER: std::sync::Mutex<(u64, u32)> = std::sync::Mutex::new((0, 0));
+
+pub(super) fn owned_overlay(window: usize, pid: u32) -> bool {
+    let hwnd = window as HWND;
+    let Ok(broker) = BROKER.lock() else { return false };
+    if pid == 0 || broker.1 != pid || broker.0 == 0 {
+        return false;
+    }
+    unsafe {
+        if winapi::um::synchapi::WaitForSingleObject(broker.0 as HANDLE, 0)
+            != winapi::shared::winerror::WAIT_TIMEOUT
+        {
+            return false;
+        }
+        let mut actual = 0;
+        if GetWindowThreadProcessId(hwnd, &mut actual) == 0 || actual != pid {
+            return false;
+        }
+        // The unchanged WindowInjection DLL creates the class with its
+        // upstream caption. Rename only our own broker's windows.
+        let mut buf = [0u8; 64];
+        let len = GetWindowTextA(hwnd, buf.as_mut_ptr() as _, buf.len() as _) as usize;
+        if &buf[..len] == PRIVACY_WINDOW_NAME.as_bytes() {
+            return true;
+        }
+        let title = CString::new(PRIVACY_WINDOW_NAME).unwrap();
+        let mut result = 0;
+        if SendMessageTimeoutA(hwnd, WM_SETTEXT, 0, title.as_ptr() as LPARAM,
+            SMTO_ABORTIFHUNG, 200, &mut result) == 0 || result == 0
+        {
+            return false;
+        }
+        let len = GetWindowTextA(hwnd, buf.as_mut_ptr() as _, buf.len() as _) as usize;
+        &buf[..len] == PRIVACY_WINDOW_NAME.as_bytes()
+    }
+}
+
 const PRIVACY_WINDOW_WAIT_MILLIS: u128 = 1_000;
 const PRIVACY_WINDOW_WAIT_EXTRA_MONITOR_MILLIS: u128 = 500;
 const PRIVACY_WINDOW_POLL_INTERVAL_MILLIS: u64 = 100;
@@ -55,6 +95,10 @@ impl WindowHandlers {
     fn reset(&mut self) {
         unsafe {
             if self.hprocess != 0 {
+                let mut broker = BROKER.lock().unwrap_or_else(|e| e.into_inner());
+                if broker.0 == self.hprocess {
+                    *broker = (0, 0);
+                }
                 let _res = TerminateProcess(self.hprocess as _, 0);
                 CloseHandle(self.hprocess as _);
             }
@@ -214,11 +258,6 @@ impl PrivacyModeImpl {
             );
         }
 
-        if wait_find_privacy_hwnds(PRIVACY_WINDOW_WAIT_MILLIS).is_ok() {
-            log::info!("Privacy window is ready");
-            return Ok(());
-        }
-
         // let cmdline = cur_dir.join("MiniBroker.exe").to_string_lossy().to_string();
         let cmdline = cur_dir
             .join(INJECTED_PROCESS_EXE)
@@ -314,6 +353,8 @@ impl PrivacyModeImpl {
 
             self.handlers.hthread = proc_info.hThread as _;
             self.handlers.hprocess = proc_info.hProcess as _;
+            *BROKER.lock().unwrap_or_else(|e| e.into_inner()) =
+                (self.handlers.hprocess, proc_info.dwProcessId);
 
             if let Err(e) = wait_find_privacy_hwnds(PRIVACY_WINDOW_WAIT_MILLIS) {
                 self.handlers.reset();
@@ -493,7 +534,6 @@ fn wait_find_privacy_hwnds_impl(msecs: u128, require_visible: bool) -> ResultTyp
 
 fn find_privacy_hwnds() -> ResultType<Vec<HWND>> {
     let class_name = CString::new(PRIVACY_WINDOW_CLASS)?;
-    let wndname = CString::new(PRIVACY_WINDOW_NAME)?;
     let mut hwnds = Vec::new();
     unsafe {
         let mut after = NULL as _;
@@ -502,12 +542,15 @@ fn find_privacy_hwnds() -> ResultType<Vec<HWND>> {
                 NULL as _,
                 after,
                 class_name.as_ptr() as _,
-                wndname.as_ptr() as _,
+                NULL as _,
             );
             if hwnd.is_null() {
                 break;
             }
-            hwnds.push(hwnd);
+            let mut pid = 0;
+            if GetWindowThreadProcessId(hwnd, &mut pid) != 0 && owned_overlay(hwnd as usize, pid) {
+                hwnds.push(hwnd);
+            }
             after = hwnd;
         }
     }
@@ -535,6 +578,10 @@ fn set_privacy_windows_visible(hwnds: &[HWND], show: bool) -> ResultType<usize> 
     let mut first_error = None;
     for &hwnd in hwnds {
         unsafe {
+            let mut pid = 0;
+            if GetWindowThreadProcessId(hwnd, &mut pid) == 0 || !owned_overlay(hwnd as usize, pid) {
+                bail!("Privacy window owner changed");
+            }
             if FALSE == PostMessageA(hwnd, message, 0, 0) {
                 if first_error.is_none() {
                     first_error = Some(Error::last_os_error());
