@@ -532,7 +532,7 @@ pub fn check_update_as_root() -> ResultType<bool> {
             let name = entry.file_name();
             let name_str = name.to_string_lossy();
             if name_str.starts_with(".oraxdeskupdate-root-")
-                || name_str.starts_with(".rustdeskdownload-")
+                || name_str.starts_with(".oraxdeskdownload-")
             {
                 let path = entry.path();
                 let Ok(metadata) = std::fs::symlink_metadata(&path) else {
@@ -581,7 +581,7 @@ pub fn check_update_as_root() -> ResultType<bool> {
     // Use mktemp so a local user cannot pre-create a predictable path and
     // permanently deny updates for a reused service PID.
     let private_tmp_output = std::process::Command::new("/usr/bin/mktemp")
-        .args(["-d", "/tmp/.rustdeskdownload-XXXXXX"])
+        .args(["-d", "/tmp/.oraxdeskdownload-XXXXXX"])
         .output()?;
     if !private_tmp_output.status.success() {
         bail!(

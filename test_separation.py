@@ -32,6 +32,35 @@ class Separation(unittest.TestCase):
             self.assertNotIn('.rustdeskupdate', source(file))
             self.assertIn('.oraxdeskupdate', source(file))
 
+    def test_macos_download_temp(self):
+        # #3527: the root updater swept RustDesk's own download folders in /tmp.
+        for file in ['src/updater.rs', 'src/platform/macos/verified_dmg.rs']:
+            self.assertNotRegex(source(file), r'/tmp/\.rustdesk|"\.rustdesk')
+        self.assertEqual(source('src/updater.rs').count('.oraxdeskdownload-'), 2)
+
+    def test_own_ports(self):
+        common = source('src/common.rs')
+        for port in ('ORAX_DIRECT_PORT: i32 = 21128', 'ORAX_LAN_PORT: u16 = 21129'):
+            self.assertIn(port, common)
+        self.assertNotIn('RENDEZVOUS_PORT', source('src/lan.rs'))
+        listen = source('src/rendezvous_mediator.rs').split('fn get_direct_port()')[1].split('\n}')[0]
+        self.assertIn('ORAX_DIRECT_PORT', listen)
+        self.assertNotIn('RENDEZVOUS_PORT', listen)
+        self.assertNotIn('RELAY_PORT + 1', source('src/client.rs'))
+
+    def test_own_id(self):
+        seed = source('src/common.rs').split('fn seed_orax_defaults()')[1].split('\n}')[0]
+        self.assertIn('orax_id(&Config::get_id())', seed)
+
+    def test_package_never_replaces_rustdesk(self):
+        control = source('build.py').split('def generate_control_file')[1].split('\ndef ')[0]
+        self.assertIn('Package: oraxdesk', control)
+        self.assertNotRegex(control, r'(?m)^(?:Conflicts|Replaces|Breaks|Provides):')
+        for script in ('preinst', 'postinst', 'prerm', 'postrm'):
+            self.assertNotRegex(source('res/DEBIAN/' + script), r'libsciter|rustdesk')
+        # The MSI upgrade code is derived from this name.
+        self.assertIn('"--app-name", type=str, default="OraxDesk"', source('res/msi/preprocess.py'))
+
     def test_drm(self):
         for file in ['build.py', 'libs/scrap/src/common/drmtap_dl.rs', 'res/PKGBUILD',
                      'res/rpm-flutter.spec', 'res/rpm-flutter-suse.spec']:

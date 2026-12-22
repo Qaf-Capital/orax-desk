@@ -13,6 +13,12 @@ RustDesk installed on the same computer. Networking and protocol behavior are un
 | Organisation prefix (`hbb_common::config::ORG`, macOS only) | `com.carriez` | **`dev.oraxcode`** (`ORAX_ORG`, `src/common.rs`) |
 | Linux binary, unit, desktop files | `rustdesk`, `rustdesk.service`, `rustdesk.desktop` | **`oraxdesk`**, `oraxdesk.service`, `oraxdesk.desktop`, `oraxdesk-link.desktop` |
 | Settings folder | `~/.config/rustdesk` (`~/Library/Preferences/com.carriez.RustDesk`) | **`~/.config/oraxdesk`** (`~/Library/Preferences/dev.oraxcode.OraxDesk`) |
+| First ID | from the network card, below 2^29 | **the same number + 1,000,000,000** (`orax_id`, `src/common.rs`; phones: random as before) |
+| Direct access port (TCP) | 21118 | **21128** (`ORAX_DIRECT_PORT`); type `ip:21118` to reach a stock RustDesk by address |
+| LAN discovery port (UDP) | 21119 | **21129** (`ORAX_LAN_PORT`) |
+| Update temp folders | `/tmp/.rustdesk*` | **`/tmp/.oraxdesk*`** |
+
+The deb declares no Conflicts/Replaces, so installing it never removes a RustDesk package.
 
 What already followed from the app name (RustDesk's own custom-client mechanism, no edit needed):
 config directory and files, IPC socket (`/tmp/OraxDesk-<uid>`), log folders, Windows service name,

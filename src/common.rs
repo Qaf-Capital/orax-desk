@@ -2554,6 +2554,26 @@ pub const ORAX_ID_SERVER: &str = "relay.oraxcode.dev";
 pub const ORAX_ID_SERVER_KEY: &str = "qKbuBjMpBPcRsUXywEg2IBFFr9RjuJw2wb5myXyc1M8=";
 const ORAX_DEFAULTS_MARKER: &str = "orax-defaults-seeded";
 
+/// Local listening ports of Orax Desk. Stock RustDesk uses 21118 (direct access) and 21119 (LAN
+/// discovery). Whichever program started first would keep the other one from listening there, so
+/// Orax Desk has its own pair. The ID server ports are the server's and stay as they are.
+pub const ORAX_DIRECT_PORT: i32 = 21128;
+pub const ORAX_LAN_PORT: u16 = 21129;
+
+/// Stock RustDesk derives its first ID from the network card, always below 2^29. The same number
+/// plus this offset stays the same on every start of this machine, but is never a stock ID.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+const ORAX_ID_OFFSET: u32 = 1_000_000_000;
+
+// Phones already draw a random ID.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn orax_id(stock: &str) -> Option<String> {
+    match stock.parse::<u32>() {
+        Ok(id) if id < (1 << 29) => Some((id + ORAX_ID_OFFSET).to_string()),
+        _ => None,
+    }
+}
+
 /// First run only: write the Orax ID server and its key into the user's own options (the relay
 /// server stays empty). They are ordinary user settings, not build defaults, so the user can
 /// change them in Settings > Network, and clearing the field really clears it (a build default
@@ -2562,6 +2582,10 @@ const ORAX_DEFAULTS_MARKER: &str = "orax-defaults-seeded";
 fn seed_orax_defaults() {
     if !Config::get_option(ORAX_DEFAULTS_MARKER).is_empty() {
         return;
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(id) = orax_id(&Config::get_id()) {
+        Config::set_id(&id);
     }
     if Config::get_option("custom-rendezvous-server").is_empty() {
         Config::set_option("custom-rendezvous-server".to_owned(), ORAX_ID_SERVER.to_owned());
@@ -3337,6 +3361,21 @@ mod tests {
                     gap
                 );
             }
+        }
+    }
+
+    #[test]
+    fn test_orax_id_is_never_a_stock_id() {
+        // Stock: four bytes of the network card address, masked with 0x1FFFFFFF.
+        for stock in [0u32, 1, 123_456_789, 0x1FFF_FFFF] {
+            let id = super::orax_id(&stock.to_string()).unwrap();
+            assert_eq!(id.len(), 10);
+            assert!(id.parse::<u32>().unwrap() > 0x1FFF_FFFF);
+            // A second start, or the root service, must not move it again.
+            assert_eq!(super::orax_id(&id), None);
+        }
+        for own in ["", "my-computer", "1999999999"] {
+            assert_eq!(super::orax_id(own), None);
         }
     }
 
